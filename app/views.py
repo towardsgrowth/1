@@ -1,27 +1,35 @@
 from rest_framework.views import APIView
-from .models import Instructor, Course
+from .models import Instructor, Course, User
 from .pagination import Pagination
 from .serializer import CourseSerializer, InstructorSerializer
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.generics import ListAPIView, CreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth import authenticate, login
+
 
 # --------------------------------------Instructors----------------------------------------------------------------------
 class InstructorListApiView(ListAPIView):
+    permission_classes = [IsAuthenticated,]
     queryset = Instructor.objects.all()
     serializer_class = InstructorSerializer
     pagination_class = Pagination
 
 class CreateInstructorApiView(CreateAPIView):
+    permission_classes = [IsAuthenticated,]
     queryset = Instructor.objects.all()
     serializer_class = InstructorSerializer
 
 class InstructorDetailUpdateDeleteApiView(RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated,]
     queryset = Instructor.objects.all()
     serializer_class = InstructorSerializer
 # ------------------------------------------------Courses---------------------------------------------------------------
 class CourseListCreateAPIView(APIView):
     serializer_class = CourseSerializer
+    permission_classes = [IsAuthenticated,]
 
     def get(self, request):
         courses = Course.objects.all()
@@ -97,7 +105,42 @@ class CourseDetailAPIView(APIView):
             "message": "Course deleted successfully!"
         }
         return Response(data, status=status.HTTP_204_NO_CONTENT)
+# ------------------------------------------Login/Permissions-----------------------------------------------------------------------------
+class LoginUser(APIView):
+    def post(self, request):
+        username= request.data.get("username")
+        password = request.data.get("password")
 
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            refresh_token = RefreshToken.for_user(user=user)
+            data = {
+                "message": "User logged!",
+                "status": True,
+                "access": refresh_token.access_token.__str__(),
+                "refresh_token": refresh_token.__str__()
+            }
+            return Response(data)
+
+        return Response({"message":"User not found!"})
+
+class RegisterUserApiView(APIView):
+    def post(self, request):
+        username = request.data.get('username')
+        password = request.data.get('password')
+        name = request.data.get('name')
+        surname = request.data.get('surname')
+
+        user = User.objects.create_user(username=username, password=password, first_name=name, last_name=surname)
+        refresh_token = RefreshToken.for_user(user)
+
+        data = {
+            "status":True,
+            "message":"User registered successfully!",
+            "access_toke":str(refresh_token.access_token),
+            "refresh_token":str(refresh_token)
+        }
+        return Response(data, status=status.HTTP_200_OK)
 
 
 

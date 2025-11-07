@@ -1,6 +1,6 @@
 from django.db import models
-from rest_framework.fields import DateField
-
+from django.contrib.auth.models import AbstractUser
+from django.db import models
 
 class Course(models.Model):
     title = models.CharField()
@@ -20,6 +20,15 @@ class Instructor(models.Model):
 
     def __str__(self):
         return self.full_name
+# ------------------------------------------------User---------------------------------------------------------
+
+class User(AbstractUser):
+    image = models.ImageField(upload_to='profile_images/', blank=True, null=True)
+    bio = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return self.username
+
 
 
 
